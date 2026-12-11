@@ -1,0 +1,797 @@
+{
+  "name": "Smart Meeting Assistant (FIXED)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "id": "623cc9c4-aa5b-4af9-92e0-cc8b9583b7fa",
+      "name": "Telegram Trigger1",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        736
+      ],
+      "webhookId": "57bc12f7-3b42-49e8-8c99-49dddcdc3de5",
+      "credentials": {
+        "telegramApi": {
+          "id": "BmJAHMIDXlLWSHYW",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        736
+      ],
+      "id": "93efeae3-6f7c-4dd4-a086-c286a17a5cdf",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a590a4e3-id1",
+              "name": "prompt",
+              "value": "=Analyze the following user request and extracted file content. Extract key points and identify the type of request (meeting scheduling, file analysis, etc.).\n\nUser message: {{ $json.message.text || 'No text message' }}\n\nExtracted file content: {{ $json.text || 'No file content' }}",
+              "type": "string"
+            },
+            {
+              "id": "a590a4e3-id2",
+              "name": "fileText",
+              "value": "={{ $json.text || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a590a4e3-id3",
+              "name": "userMessage",
+              "value": "={{ $json.message?.text || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        576,
+        736
+      ],
+      "id": "f2c70d9c-88bf-4ef3-b192-72ab255454ba",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "77e23c5b-0970-4ffc-bbbc-95b4ecec8648",
+              "leftValue": "={{ $('Telegram Trigger1').item.json.message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        816,
+        736
+      ],
+      "id": "66052482-2d79-437a-bbdc-b339c3c51189",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "chatId": "={{ $('Telegram Trigger1').item.json.message.from.id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1104,
+        720
+      ],
+      "id": "544659fd-f264-4777-9ac3-073e0ec2a0f1",
+      "name": "Get a chat1",
+      "webhookId": "7718046d-ae32-4dea-a4fb-379cbe40ab68",
+      "credentials": {
+        "telegramApi": {
+          "id": "BmJAHMIDXlLWSHYW",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "=",
+        "text": "Sorry, please send a PDF or text file, not another type.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        864,
+        1024
+      ],
+      "id": "5af5bc62-e528-4670-8a77-989659c5e794",
+      "name": "Send a text message3",
+      "webhookId": "8634a45a-e853-438b-831a-2ab862847046",
+      "credentials": {
+        "telegramApi": {
+          "id": "BmJAHMIDXlLWSHYW",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "338f8641-id1",
+              "name": "prompt",
+              "value": "=Extract the meeting information from the text below. You MUST return ONLY a valid JSON object in this exact format with no extra text:\n{\n  \"Title\": \"meeting title here\",\n  \"Date\": \"YYYY-MM-DD\",\n  \"Time\": \"HH:MM\",\n  \"Attendees\": \"email1@example.com, email2@example.com\"\n}\n\nFile content:\n{{ $('Edit Fields').item.json.fileText }}\n\nUser message:\n{{ $('Edit Fields').item.json.userMessage }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1520,
+        720
+      ],
+      "id": "1c230f49-6eeb-439c-8cd3-a0059ef402d9",
+      "name": "Edit Fields5"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1728,
+        720
+      ],
+      "id": "9cb2a619-0866-4bd1-a707-9e76e7e179e2",
+      "name": "Basic LLM Chain4"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.3
+        }
+      },
+      "id": "40af12dc-e998-4ca7-91d7-770ba1fbdb72",
+      "name": "Groq Model4",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        896
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "IEEuYDH4gp0JzRkS",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ebc0c9b1-id1",
+              "name": "=title",
+              "value": "={{ (() => { try { return JSON.parse($('Basic LLM Chain4').item.json.text.match(/\\{[\\s\\S]*\\}/)[0]).Title } catch(e) { return 'Team Meeting' } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "ebc0c9b1-id2",
+              "name": "=date",
+              "value": "={{ (() => { try { return JSON.parse($('Basic LLM Chain4').item.json.text.match(/\\{[\\s\\S]*\\}/)[0]).Date } catch(e) { return '2026-06-15' } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "ebc0c9b1-id3",
+              "name": "=time",
+              "value": "={{ (() => { try { return JSON.parse($('Basic LLM Chain4').item.json.text.match(/\\{[\\s\\S]*\\}/)[0]).Time } catch(e) { return '10:00' } })() }}",
+              "type": "string"
+            },
+            {
+              "id": "ebc0c9b1-id4",
+              "name": "=attendees",
+              "value": "={{ (() => { try { return JSON.parse($('Basic LLM Chain4').item.json.text.match(/\\{[\\s\\S]*\\}/)[0]).Attendees } catch(e) { return '' } })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2080,
+        720
+      ],
+      "id": "2e444725-f3fa-4f0d-a8ca-30b5af55c158",
+      "name": "Meeting Details1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "905fdc07-id1",
+              "name": "=prompt",
+              "value": "=Create a detailed and professional meeting agenda.\n\nMeeting Info:\n- Title: {{ $json['title'] }}\n- Date: {{ $json['date'] }}\n- Time: {{ $json['time'] }}\n- Participants: {{ $json['attendees'] }}\n\nAlso include from the original document any agenda items already mentioned.\nOriginal document content: {{ $('Edit Fields').item.json.fileText }}\n\nFormat the agenda clearly with numbered items, time slots, and responsible persons.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2384,
+        720
+      ],
+      "id": "9729af51-9a8d-4ae3-a8d5-219a3d82b4c9",
+      "name": "Agenda Prompt1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2640,
+        720
+      ],
+      "id": "1dd09407-5c13-448c-b5ef-3fb2523976cb",
+      "name": "Basic LLM Chain5"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.7
+        }
+      },
+      "id": "8c0ff918-2889-424e-a515-1dd662d39db5",
+      "name": "Groq Model5",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        880
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "IEEuYDH4gp0JzRkS",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "ae380488@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ae380488@gmail.com"
+        },
+        "start": "={{ $('Meeting Details1').item.json.date }}T{{ $('Meeting Details1').item.json.time }}:00",
+        "end": "={{ $('Meeting Details1').item.json.date }}T{{ (() => { const t = $('Meeting Details1').item.json.time.split(':'); const h = parseInt(t[0]) + 1; return (h < 10 ? '0' : '') + h + ':' + t[1]; })() }}:00",
+        "additionalFields": {
+          "attendees": [
+            "={{ $('Meeting Details1').item.json.attendees }}"
+          ],
+          "description": "=📋 Agenda:\n{{ $('Basic LLM Chain5').item.json.text }}\n\nThis meeting was scheduled automatically via Smart Meeting Assistant Bot.",
+          "summary": "={{ $('Meeting Details1').item.json.title }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        2976,
+        720
+      ],
+      "id": "ec4bbe0c-222c-4f16-befb-16fd55a59057",
+      "name": "Create an event1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "2e1K2XspWIjiMDA2",
+          "name": "Google Calendar account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7966c823-id1",
+              "name": "transcript",
+              "value": "Student A (Organizer - abdelrahmanmarey@email.com): Good morning everyone, let's start the meeting. Today we are discussing the Final Deployment and Hardware Optimization for our Autonomous Vehicle Road Safety system using YOLOv8.\n\nStudent B (Lead Developer - studentA@email.com): Good morning. I have reviewed the latest mAP scores for the YOLOv8 model. We achieved 87.3% mAP on the Egyptian Road Dataset. However, we still need to optimize inference speed on the edge device.\n\nStudent A: That's great progress! What is the current inference time per frame?\n\nStudent B: Currently 45ms per frame on the Jetson Nano. Our target is under 30ms. I suggest we apply model quantization to INT8 precision.\n\nStudent A: Good idea. What about the Telegram Bot integration for real-time alerts?\n\nStudent B: The bot is 80% complete. It can send collision warnings and speed alerts. I need 3 more days to finalize the alert thresholds and test edge cases.\n\nStudent A: Understood. Let's also discuss the Figma UI for the Urban Heat Island module.\n\nStudent B: I have completed 2 of the 4 screens. The dashboard and map view are done. I still need to finish the analytics screen and settings page.\n\nStudent A: Alright. Let me summarize the action items:\n1. Student B will apply INT8 quantization by next Thursday.\n2. Student B will complete the Telegram Bot by Wednesday.\n3. Student B will finish the remaining Figma screens by Friday.\n\nStudent B: Confirmed. I will send progress updates daily on Telegram.\n\nStudent A: Perfect. Meeting adjourned. Thank you everyone.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3168,
+        720
+      ],
+      "id": "fb9d6341-1397-4d19-8022-8c375b29fb9e",
+      "name": "Fake Transcript1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b111285b-id1",
+              "name": "prompt",
+              "value": "=You are a professional meeting assistant. Summarize the following meeting transcript clearly.\n\nProvide:\n1. Meeting Overview (2-3 sentences)\n2. Key Discussion Points (bullet list)\n3. Decisions Made\n4. Action Items with owners and deadlines\n5. Next Steps\n\nMeeting Title: {{ $('Meeting Details1').item.json.title }}\nDate: {{ $('Meeting Details1').item.json.date }}\n\nTranscript:\n{{ $('Fake Transcript1').item.json.transcript }}\n\nFormat the output professionally. End with: 'This message was sent automatically with n8n'",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3376,
+        720
+      ],
+      "id": "2dcf1033-ca85-4f68-a1fe-24b5e00e3b06",
+      "name": "Summary Prompt1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        3632,
+        720
+      ],
+      "id": "3966438e-5fe6-452a-a2d8-0760a8bbac74",
+      "name": "Basic LLM Chain6"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.7
+        }
+      },
+      "id": "6f268ea2-72c2-411b-91b2-19f40def553e",
+      "name": "Groq Model6",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        3632,
+        864
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "IEEuYDH4gp0JzRkS",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "50f0af94-id1",
+              "name": "prompt",
+              "value": "=You are an expert meeting performance analyst. Analyze the participants' performance in this meeting transcript.\n\nProvide a detailed report including:\n1. Participation Rate (estimated % of speaking time per participant)\n2. Individual Performance Table with these aspects for each participant:\n   - Leadership & Initiative\n   - Technical Contribution\n   - Communication Clarity\n   - Collaboration\n   - Problem Solving\n3. Key Strengths per participant\n4. Areas for Improvement per participant\n5. Overall Meeting Effectiveness Score (out of 10)\n6. Recommendations for future meetings\n\nMeeting Title: {{ $('Meeting Details1').item.json.title }}\nParticipants: {{ $('Meeting Details1').item.json.attendees }}\n\nTranscript:\n{{ $('Fake Transcript1').item.json.transcript }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3984,
+        720
+      ],
+      "id": "ec9fa2ae-187f-45c8-8197-879a1d1c1e2c",
+      "name": "Report Prompt1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        4176,
+        720
+      ],
+      "id": "f5a2f62c-a0b3-486e-bdc9-8b9d3c20627b",
+      "name": "Basic LLM Chain7"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.7
+        }
+      },
+      "id": "c222f12e-c725-45e5-9d5d-f89ea659da3f",
+      "name": "Groq Model7",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        4176,
+        880
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "IEEuYDH4gp0JzRkS",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger1').item.json.message.chat.id }}",
+        "text": "=📝 Meeting Summary:\n{{ $('Basic LLM Chain6').item.json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4528,
+        720
+      ],
+      "id": "9a7b59df-fd6b-4c7a-9f37-4116fce014aa",
+      "name": "Send a text message4",
+      "webhookId": "810ce392-e017-40f2-99bf-a722f491bcdc",
+      "credentials": {
+        "telegramApi": {
+          "id": "BmJAHMIDXlLWSHYW",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger1').item.json.message.chat.id }}",
+        "text": "=📊 Performance Report (For Organizer):\n{{ $('Basic LLM Chain7').item.json.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4720,
+        720
+      ],
+      "id": "f4bd5475-5327-435d-8acc-ae5216733cd4",
+      "name": "Send a text message5",
+      "webhookId": "810ce392-e017-40f2-99bf-a722f491bcdc",
+      "credentials": {
+        "telegramApi": {
+          "id": "BmJAHMIDXlLWSHYW",
+          "name": "Telegram account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get a chat1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a chat1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields5": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain4": {
+      "main": [
+        [
+          {
+            "node": "Meeting Details1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain4",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meeting Details1": {
+      "main": [
+        [
+          {
+            "node": "Agenda Prompt1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agenda Prompt1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain5": {
+      "main": [
+        [
+          {
+            "node": "Create an event1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain5",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event1": {
+      "main": [
+        [
+          {
+            "node": "Fake Transcript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fake Transcript1": {
+      "main": [
+        [
+          {
+            "node": "Summary Prompt1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary Prompt1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain6": {
+      "main": [
+        [
+          {
+            "node": "Report Prompt1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model6": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain6",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Prompt1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain7": {
+      "main": [
+        [
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Model7": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain7",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message4": {
+      "main": [
+        [
+          {
+            "node": "Send a text message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fc5c440b-d31c-40a9-b140-04dbdb30a857",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e0ae640204b64394785bb61da11ceaeb6a43f4c8077802bad1a6ca919c55f61d"
+  },
+  "id": "zyXDn4DzTEKsm8Hi",
+  "tags": []
+}
